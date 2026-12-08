@@ -1,0 +1,10 @@
+Create a custom Playwright test fixture (fast-test.ts) that implements a high-speed, in-browser assertion engine to bypass Node.js-to-Browser IPC overhead, targeting a 200ms default timeout per assertion while preserving standard Playwright syntax and navigation support.
+Requirements:
+1. Extend Playwright's base test object with a fastExpect fixture that uses page.addInitScript() so the assertion helper automatically persists across full-page navigations and reloads.
+2. Inside the browser script, attach a function (window.__fastAssert) that accepts an array of assertion objects and a timeoutMs parameter (default 200ms).
+3. Perform an immediate synchronous check first (0ms latency if already satisfied). If not met, use a MutationObserver on document.documentElement (watching childList, subtree, characterData, and attributes) to evaluate on the exact DOM mutation microtask, with a setTimeout hard cutoff at timeoutMs.
+4. Use native el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) instead of offsetParent for accurate visibility checks (handling position: fixed, opacity: 0, and visibility: hidden).
+5. Support single matchers (toBeVisible, toBeHidden, toHaveText, toHaveCount, toHaveAttribute, toHaveValue) as well as a batch([]) method that evaluates multiple assertions inside a single page.evaluate() round-trip.
+6. Wrap the Node-side page.evaluate() execution in a retry loop until the timeoutMs deadline expires so that if a page navigation occurs mid-assertion (Execution context was destroyed), it seamlessly retries on the new page instead of crashing.
+7. Include clean error messages and stack trace filtering (Error.captureStackTrace) so assertion failures point directly to the calling line in the test file rather than inside the fixture file.
+8. Provide both the complete TypeScript implementation of fast-test.ts and a brief example test showing standard Playwright navigation combined with fastExpect.
